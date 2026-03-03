@@ -1,4 +1,3 @@
-
 # Description
 
 The RobinHood Policy Engine is a component of RBH4 whose purpose is to perform actions on storage based on policies previously defined by administrators.
@@ -124,7 +123,7 @@ Each policy declaration includes several key components.
 
 ---
 
-#### `name` (mandatory)
+#### - `name` (mandatory)
 
 A unique string identifier for the policy. Used to reference and manage the policy within the configuration and the CLI.
 
@@ -132,7 +131,7 @@ Example: `archive_large_files`
 
 ---
 
-#### `target` (mandatory)
+#### - `target` (mandatory)
 
 Defines the set of files to which the policy applies. This can be expressed as:
 
@@ -146,21 +145,146 @@ Defines the set of files to which the policy applies. This can be expressed as:
 
 ---
 
-#### `action` (mandatory)
+#### - `action` (mandatory)
 
-Specifies the function or command to execute when the policy applies.
+Specifies the function or command to execute when the policy applies. RobinHood supports three types of actions:
 
-Choose from:
+##### 1. Predefined RobinHood API Functions
 
-- **Predefined RobinHood API function**: `action = archive_files`
-- **Custom Python function**: `action = my_custom_function`
-- **Shell command** (with file path placeholder): `action = cmd("rbh_cleanup {}")`
+These built-in actions are provided by the Policy Engine:
 
-The `{}` placeholder in command actions is replaced with the file path.
+- **`log`**: Logs matching entries without modifying data. Useful for auditing, testing, or dry-run policies.
+
+  - **Example**:
+    ```python
+    declare_policy(
+        name = "audit_large_files",
+        target = (Type == "f") & (Size >= "100GB"),
+        action = "log",
+        trigger = Periodic("daily")
+    )
+    ```
+
+  - **Output format**: `LogAction | path=<entry_path>, params=<action_params>`
+
+  - **Example output**:
+    ```
+    LogAction | path=archived/2024/file1.tar.gz, params={"owner": "admin", "audit_level": "high"}
+    LogAction | path=temp/cache.tmp, params={"retention_days": 30}
+    ```
+
+  - **Backend-specific behavior**: On Lustre backends, the file identifier (FID) is also displayed in the output.
+
+- **`delete`**: Removes storage elements (empty directories as well) permanently from the filesystem.
+
+  - **Basic example** (files only):
+    ```python
+    declare_policy(
+        name = "cleanup_old_files",
+        target = (Type == "f") & (LastAccess > "180d"),
+        action = "delete",
+        trigger = Periodic("daily")
+    )
+    ```
+
+  - **Parameters** (POSIX backends and its extensions only):
+    - `remove_empty_parent` (boolean, default: false)
+      - If `true`, attempts to remove the parent directory after successfully deleting a file, **if the parent becomes empty**.
+      - Does not remove the parent if it is the filesystem mount point.
+    
+    - `remove_parents_below` (string, optional)
+      - Specifies a path acting as a floor: parent removal stops at or above this path.
+
+  - **Advanced example** (with empty parent cleanup):
+    ```python
+    declare_policy(
+        name = "cleanup_with_empty_dirs",
+        target = (Type == "f") & (LastAccess > "365d"),
+        action = "delete",
+        parameters = {
+            "remove_empty_parent": True,
+            "remove_parents_below": "archive"
+        },
+        trigger = Periodic("weekly")
+    )
+    ```
+    
+    This policy:
+    - Deletes files older than 1 year.
+    - Removes their immediate parent directory if it becomes empty.
+    - Continues removing grandparent, great-grandparent, etc., if they become empty.
+    - Stops removing parents when reaching or exceeding the `archive` directory.
+
+  - **Backend-specific behavior**:
+    - **POSIX backends and its extensions** (Lustre, etc.): Full support for file and empty directory deletion with parent cleanup.
+      - Files: Removed via `unlink()`.
+      - Empty directories: Removed via `rmdir()`.
+      - Non-empty directories: Deletion fails silently; an error is not raised.
+    - **Other backends**: May have limitations on directory removal, retention policies, or soft deletion semantics.
+
+##### 2. Shell Commands
+
+Execute arbitrary shell commands on matched entries using the `cmd()` function.
+
+- **Parameters**: 
+  - `{}`: Placeholder for the file/directory path (required).
+  - Additional parameters from the `parameters` block are injected as `{parameter_name}`.
+- **Examples**:
+  ```python
+  # Simple: execute ls on files
+  action = cmd("ls {}")
+  
+  # With parameters: compress files with custom options
+  action = cmd("gzip {compression} -c {} > archive.tar.gz"),
+  parameters = {"compression": "-9"}
+  
+  # Custom scripts
+  action = cmd("/usr/local/bin/archive_handler.sh {} --tag production")
+  ```
+
+##### 3. Custom Python Functions
+
+Define Python functions in your configuration file to implement custom logic.
+
+- **Signature**: `function_name(path, **kwargs)`
+  - `path`: Absolute path of the matched file/directory.
+  - `**kwargs`: Additional parameters from the `parameters` block.
+  - **Return value**: Should return 0 on success, non-zero on failure.
+
+- **Examples**:
+  ```python
+  def archive_with_metadata(path, retention_days=None, notify=False):
+      """Custom action: archive with retention metadata."""
+      print(f"Archiving {path} (retention: {retention_days}d, notify: {notify})")
+      # Custom logic here...
+      return 0
+  
+  declare_policy(
+      name = "smart_archive",
+      target = (Size >= "1GB") & (Type == "f"),
+      action = archive_with_metadata,
+      parameters = {"retention_days": 365, "notify": True},
+      trigger = Periodic("weekly")
+  )
+  ```
+
+  ```python
+  # Function imported from external module
+  import custom_actions
+  
+  declare_policy(
+      name = "external_cleanup",
+      target = (Type == "f") & (Name.endswith(".tmp")),
+      action = custom_actions.cleanup_handler,
+      trigger = Periodic("daily")
+  )
+  ```
+
+> **Note:** You can set `action = None` to explicitly ignore certain entries. This is especially useful when using [rules](#-rules-optional) in your policies to skip specific files or directories based on custom conditions.
 
 ---
 
-#### `trigger` (mandatory)
+#### - `trigger` (mandatory) DRAFT: work in progress
 
 Condition under which the policy is automatically executed.
 
@@ -180,7 +304,7 @@ Advanced trigger options:
 
 ---
 
-#### `parameters` (optional)
+#### - `parameters` (optional)
 
 A dictionary of key-value pairs passed to the action function. Specific parameters depend on the action being used.
 
@@ -198,9 +322,11 @@ parameters = {
 }
 ```
 
+> **Note:** If you provide parameters to an action and the action does not recognize or expect them, they will simply be ignored. This will not cause the execution to fail or stop.
+
 ---
 
-#### `rules` (optional)
+#### - `rules` (optional)
 
 Apply different actions or parameters to specific subsets of the target.
 Rules are evaluated in order, and the first matching rule is applied.
