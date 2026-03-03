@@ -1,6 +1,4 @@
-# Policy Engine Configuration
-
-## Description
+# Description
 
 The RobinHood Policy Engine is a component of RBH4 whose purpose is to perform actions on storage based on policies previously defined by administrators.
 
@@ -8,7 +6,7 @@ Policies describe selection criteria that target specific storage elements using
 
 This enables administrators to automate storage management tasks such as cleanup, archiving, data movement, logging, or custom processing within the RobinHood4 environment.
 
-## Requirements
+# Requirements
 
 To use the RobinHood Policy Engine, the following components must be available and properly configured:
 
@@ -18,9 +16,9 @@ To use the RobinHood Policy Engine, the following components must be available a
 
 The Policy Engine operates on metadata indexed by RBH4. Therefore, the filesystem must be properly synchronized before policies can be evaluated and executed reliably.
 
-## Policy Engine Configuration File Structure
+# Policy Engine Configuration File Structure
 
-### Overview
+## Overview
 
 A Policy Engine configuration file is a Python file that defines policies and file classes for the RobinHood Policy Engine. It must be loaded by the `rbh-policy` command or by the engine itself.
 
@@ -32,7 +30,7 @@ The configuration file contains three main elements:
 
 Users may also define additional Python functions, variables, or classes as needed, as long as they do not override elements provided by the Policy Engine (see [API Elements](#api-elements-do-not-redefine)).
 
-### API Import
+## API Import
 
 At the top of every configuration file, include the following line:
 
@@ -42,7 +40,7 @@ from rbhpolicy.config.core import *
 
 This import provides access to the Policy Engine API. It is mandatory; without it, the configuration cannot use the provided functions and classes.
 
-### Global Configuration Block
+## Global Configuration Block
 
 The `config()` function defines the global configuration for the Policy Engine.
 There can only be **one** global configuration block per file.
@@ -63,7 +61,7 @@ Parameters:
 - `database`: URI of the **storage backend** where metadata is indexed.
 - `evaluation_interval`: how often policies are evaluated.
 
-### Fileclasses Declaration
+## Fileclasses Declaration
 
 A fileclass defines a set of files based on a combination of filters.
 These file classes can be reused across multiple policies to avoid redundancy.
@@ -90,7 +88,7 @@ declare_fileclass(
 
 This file class matches all files that are larger than 10GB and were not accessed in the last 180 days.
 
-### Policy Declaration
+## Policy Declaration
 
 A policy defines a set of rules that determine how RobinHood should manage specific files. Each policy consists of mandatory fields and optional customization blocks.
 
@@ -119,17 +117,17 @@ declare_policy(
 )
 ```
 
-#### Components of a Policy
+### Components of a Policy
 
 Each policy declaration includes several key components.
 
-##### `name` (mandatory)
+#### **name** (mandatory)
 
 A unique string identifier for the policy. Used to reference and manage the policy within the configuration and the CLI.
 
 Example: `archive_large_files`
 
-##### `target` (mandatory)
+#### `target` (mandatory)
 
 Defines the set of files to which the policy applies. This can be expressed as:
 
@@ -141,7 +139,7 @@ Defines the set of files to which the policy applies. This can be expressed as:
 - **File attribute conditions**: `(Size >= "10MB") & (LastAccess > "180d")`
 - **Mixed expressions** combining both: `(Size >= "10MB") & (LastAccess > "180d") & recent_files`
 
-##### `action` (mandatory)
+#### `action` (mandatory)
 
 Specifies the function or command to execute when the policy applies.
 
@@ -153,7 +151,7 @@ Choose from:
 
 The `{}` placeholder in command actions is replaced with the file path.
 
-##### `trigger` (mandatory)
+#### `trigger` (mandatory)
 
 Condition under which the policy is automatically executed.
 
@@ -171,7 +169,7 @@ Advanced trigger options:
 - **Combined conditions**: combine trigger conditions with `&`.
 - **Controlled execution**: use `ControlledTrigger(start=<expr>, stop=<expr>)` to gradually start and stop a policy based on thresholds.
 
-##### `parameters` (optional)
+#### `parameters` (optional)
 
 A dictionary of key-value pairs passed to the action function. Specific parameters depend on the action being used.
 
@@ -189,7 +187,7 @@ parameters = {
 }
 ```
 
-##### `rules` (optional)
+#### `rules` (optional)
 
 Apply different actions or parameters to specific subsets of the target.
 Rules are evaluated in order, and the first matching rule is applied.
@@ -201,7 +199,7 @@ Each rule can contain:
 - **`action`** (optional): overrides the default policy action.
 - **`parameters`** (optional): overrides the policy parameters.
 
-#### Example: Cleanup Policy
+### Example: Cleanup Policy
 
 ```python
 declare_policy(
@@ -240,7 +238,7 @@ This policy defines file cleanup in the scratch filesystem by:
 - Ignoring files owned by `root` or `nfsnobody`, as well as files in `work` or `somegroup` fileclasses.
 - Cleaning up files older than 60 days based on last access.
 
-## API Elements (Do Not Redefine)
+# API Elements (Do Not Redefine)
 
 The following elements are provided by `rbhpolicy.config.core` and should **never** be redefined in your configuration:
 
