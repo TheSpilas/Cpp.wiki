@@ -1,3 +1,4 @@
+
 # Description
 
 The RobinHood Policy Engine is a component of RBH4 whose purpose is to perform actions on storage based on policies previously defined by administrators.
@@ -117,17 +118,21 @@ declare_policy(
 )
 ```
 
-**Components of a Policy**
+### Components of a Policy
 
 Each policy declaration includes several key components.
 
-### `name` (mandatory)
+---
+
+#### `name` (mandatory)
 
 A unique string identifier for the policy. Used to reference and manage the policy within the configuration and the CLI.
 
 Example: `archive_large_files`
 
-### `target` (mandatory)
+---
+
+#### `target` (mandatory)
 
 Defines the set of files to which the policy applies. This can be expressed as:
 
@@ -139,7 +144,9 @@ Defines the set of files to which the policy applies. This can be expressed as:
 - **File attribute conditions**: `(Size >= "10MB") & (LastAccess > "180d")`
 - **Mixed expressions** combining both: `(Size >= "10MB") & (LastAccess > "180d") & recent_files`
 
-### `action` (mandatory)
+---
+
+#### `action` (mandatory)
 
 Specifies the function or command to execute when the policy applies.
 
@@ -151,7 +158,9 @@ Choose from:
 
 The `{}` placeholder in command actions is replaced with the file path.
 
-### `trigger` (mandatory)
+---
+
+#### `trigger` (mandatory)
 
 Condition under which the policy is automatically executed.
 
@@ -169,7 +178,9 @@ Advanced trigger options:
 - **Combined conditions**: combine trigger conditions with `&`.
 - **Controlled execution**: use `ControlledTrigger(start=<expr>, stop=<expr>)` to gradually start and stop a policy based on thresholds.
 
-### `parameters` (optional)
+---
+
+#### `parameters` (optional)
 
 A dictionary of key-value pairs passed to the action function. Specific parameters depend on the action being used.
 
@@ -187,7 +198,9 @@ parameters = {
 }
 ```
 
-### `rules` (optional)
+---
+
+#### `rules` (optional)
 
 Apply different actions or parameters to specific subsets of the target.
 Rules are evaluated in order, and the first matching rule is applied.
