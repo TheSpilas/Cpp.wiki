@@ -123,7 +123,7 @@ Each policy declaration includes several key components.
 
 ---
 
-#### - `name` (mandatory)
+#### `name` (mandatory)
 
 A unique string identifier for the policy. Used to reference and manage the policy within the configuration and the CLI.
 
@@ -131,7 +131,7 @@ Example: `archive_large_files`
 
 ---
 
-#### - `target` (mandatory)
+#### `target` (mandatory)
 
 Defines the set of files to which the policy applies. This can be expressed as:
 
@@ -145,7 +145,7 @@ Defines the set of files to which the policy applies. This can be expressed as:
 
 ---
 
-#### - `action` (mandatory)
+#### `action` (mandatory)
 
 Specifies the function or command to execute when the policy applies. RobinHood supports three types of actions:
 
@@ -284,7 +284,7 @@ Define Python functions in your configuration file to implement custom logic.
 
 ---
 
-#### - `trigger` (mandatory) DRAFT: work in progress
+#### `trigger` (mandatory) DRAFT: work in progress
 
 Condition under which the policy is automatically executed.
 
@@ -304,7 +304,7 @@ Advanced trigger options:
 
 ---
 
-#### - `parameters` (optional)
+#### `parameters` (optional)
 
 A dictionary of key-value pairs passed to the action function. Specific parameters depend on the action being used.
 
@@ -326,7 +326,7 @@ parameters = {
 
 ---
 
-#### - `rules` (optional)
+#### `rules` (optional)
 
 Apply different actions or parameters to specific subsets of the target.
 Rules are evaluated in order, and the first matching rule is applied.
